@@ -1,59 +1,48 @@
-/* General Styles */
-body {
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+/* Base styles */
+* {
   margin: 0;
   padding: 0;
+  box-sizing: border-box;
+  font-family: Arial, sans-serif;
+}
+
+body {
   background-color: #fafafa;
   color: #262626;
 }
 
-/* Navbar Styles */
+/* Navigation */
 .navbar {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 1rem 2rem;
+  padding: 15px 20px;
   background-color: white;
   border-bottom: 1px solid #dbdbdb;
-  position: sticky;
-  top: 0;
-  z-index: 100;
 }
 
 .navbar-brand h1 {
-  margin: 0;
-  font-size: 1.5rem;
+  font-size: 24px;
   color: #262626;
-}
-
-.navbar-links {
-  display: flex;
-  gap: 2rem;
 }
 
 .navbar-links a {
-  text-decoration: none;
+  margin-right: 20px;
   color: #262626;
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+  text-decoration: none;
 }
 
 .navbar-links a:hover {
   color: #0095f6;
 }
 
-/* Button Styles */
+/* Buttons */
 .primary-btn, .secondary-btn {
-  padding: 0.5rem 1rem;
-  border: none;
+  padding: 8px 16px;
   border-radius: 4px;
-  font-weight: 600;
+  border: none;
   cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+  font-weight: bold;
 }
 
 .primary-btn {
@@ -62,146 +51,186 @@ body {
 }
 
 .secondary-btn {
-  background-color: transparent;
-  color: #0095f6;
-  border: 1px solid #dbdbdb;
+  background-color: #efefef;
+  color: #262626;
 }
 
-/* Auth Box Styles */
+.primary-btn:hover {
+  background-color: #1877f2;
+}
+
+.secondary-btn:hover {
+  background-color: #dbdbdb;
+}
+
+/* Authentication Box */
 .auth-box {
-  max-width: 350px;
-  margin: 2rem auto;
-  padding: 2rem;
+  max-width: 400px;
+  margin: 40px auto;
+  padding: 30px;
   background-color: white;
   border: 1px solid #dbdbdb;
-  border-radius: 8px;
+  border-radius: 4px;
   text-align: center;
 }
 
 .auth-box h1 {
-  margin-bottom: 1.5rem;
-  color: #262626;
+  margin-bottom: 30px;
+  font-size: 24px;
 }
 
 .input-group {
-  margin-bottom: 1rem;
+  margin-bottom: 20px;
   text-align: left;
 }
 
 .input-group label {
   display: block;
-  margin-bottom: 0.5rem;
-  font-weight: 500;
+  margin-bottom: 5px;
+  font-weight: bold;
 }
 
 .input-group input {
   width: 100%;
-  padding: 0.5rem;
+  padding: 10px;
   border: 1px solid #dbdbdb;
   border-radius: 4px;
-  box-sizing: border-box;
 }
 
 .button-group {
   display: flex;
-  gap: 1rem;
-  margin-top: 1.5rem;
+  justify-content: space-between;
 }
 
-/* Content Styles */
+/* Welcome content */
 .content-container {
-  max-width: 935px;
-  margin: 2rem auto;
-  padding: 0 1rem;
+  max-width: 600px;
+  margin: 40px auto;
+  padding: 20px;
+  background-color: white;
+  border: 1px solid #dbdbdb;
+  border-radius: 4px;
 }
 
 .welcome-section {
   text-align: center;
-  margin-bottom: 2rem;
 }
 
-/* Responsive Design */
-@media (max-width: 768px) {
-  .navbar {
-    flex-direction: column;
-    padding: 1rem;
-  }
-  
-  .navbar-links {
-    margin: 1rem 0;
-  }
+.welcome-section h2 {
+  margin-bottom: 10px;
 }
 
-/* Profile Styles */
+/* Profile page */
 .profile-container {
-  max-width: 935px;
-  margin: 2rem auto;
-  padding: 0 1rem;
+  max-width: 800px;
+  margin: 40px auto;
+  padding: 20px;
+  background-color: white;
+  border: 1px solid #dbdbdb;
+  border-radius: 4px;
 }
 
 .profile-header {
   display: flex;
-  padding: 2rem 0;
+  padding: 20px 0;
   border-bottom: 1px solid #dbdbdb;
 }
 
 .profile-avatar {
-  flex: 1;
-  text-align: center;
-  color: #8e8e8e;
-}
-
-.profile-info {
-  flex: 3;
+  margin-right: 30px;
 }
 
 .profile-info h2 {
-  margin: 0 0 1rem 0;
-  font-size: 1.75rem;
-  font-weight: 300;
+  margin-bottom: 15px;
 }
 
 .profile-stats {
   display: flex;
-  gap: 2rem;
-  margin-bottom: 1.5rem;
+  margin-bottom: 15px;
 }
 
 .stat-item {
+  margin-right: 20px;
   text-decoration: none;
   color: #262626;
-  text-align: center;
 }
 
 .stat-count {
-  display: block;
-  font-weight: 600;
-  font-size: 1.25rem;
-}
-
-.stat-label {
-  font-size: 0.9rem;
+  font-weight: bold;
 }
 
 .profile-posts {
-  margin-top: 2rem;
+  padding-top: 20px;
 }
 
 .profile-posts h3 {
-  text-align: center;
-  font-weight: 300;
-  color: #8e8e8e;
-  margin-bottom: 1.5rem;
+  margin-bottom: 15px;
 }
 
 .posts-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1rem;
+  text-align: center;
+  padding: 20px 0;
+  color: #8e8e8e;
 }
 
-.posts-grid p {
-  grid-column: 1 / -1;
+/* User list page */
+.users-list {
+  max-width: 600px;
+  margin: 20px auto;
+}
+
+.users-list h2 {
+  margin-bottom: 20px;
+  text-align: center;
+}
+
+.back-link {
+  margin-bottom: 20px;
+}
+
+.back-link a {
+  color: #0095f6;
+  text-decoration: none;
+}
+
+.user-cards {
+  border: 1px solid #dbdbdb;
+  border-radius: 4px;
+}
+
+.user-card {
+  display: flex;
+  align-items: center;
+  padding: 15px;
+  border-bottom: 1px solid #dbdbdb;
+}
+
+.user-card:last-child {
+  border-bottom: none;
+}
+
+.user-card-avatar {
+  margin-right: 15px;
+}
+
+.user-card-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.user-card-name {
+  font-weight: bold;
+  color: #262626;
+  text-decoration: none;
+}
+
+.user-card-username {
+  color: #8e8e8e;
+  font-size: 14px;
+}
+
+.empty-list {
+  padding: 30px;
   text-align: center;
   color: #8e8e8e;
 }

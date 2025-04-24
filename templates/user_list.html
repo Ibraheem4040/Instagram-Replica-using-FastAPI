@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>{{ profile_user.profile_name }}'s {{ list_type|title }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='/styles.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script type="module" src="{{ url_for('static', path='/firebase-login.js') }}"></script>
+  </head>
+  <body>
+    <nav class="navbar">
+      <div class="navbar-brand">
+        <h1><i class="fab fa-instagram"></i> Instagram Replica</h1>
+      </div>
+      <div class="navbar-links">
+        <a href="/"><i class="fas fa-home"></i> Home</a>
+        {% if current_user %}
+        <a href="/profile/{{ current_user.user_id }}"><i class="fas fa-user"></i> My Profile</a>
+        {% else %}
+        <a href="/profile"><i class="fas fa-user"></i> Profile</a>
+        {% endif %}
+      </div>
+      <div class="navbar-auth">
+        {% if current_user %}
+        <button id="sign-out" class="secondary-btn"><i class="fas fa-sign-out-alt"></i> Sign Out</button>
+        {% else %}
+        <button id="login-btn" class="primary-btn"><i class="fas fa-sign-in-alt"></i> Login</button>
+        {% endif %}
+      </div>
+    </nav>
+
+    <div class="content-container">
+      <div class="users-list">
+        <h2>{{ profile_user.profile_name }}'s {{ list_type|title }}</h2>
+        
+        <div class="back-link">
+          <a href="/profile/{{ profile_user.user_id }}">
+            <i class="fas fa-arrow-left"></i> Back to Profile
+          </a>
+        </div>
+        
+        <div class="user-cards">
+          {% if users %}
+            {% for user in users %}
+              <div class="user-card">
+                <div class="user-card-avatar">
+                  <i class="fas fa-user-circle fa-3x"></i>
+                </div>
+                <div class="user-card-info">
+                  <a href="/profile/{{ user.user_id }}" class="user-card-name">
+                    {{ user.profile_name }}
+                  </a>
+                  <span class="user-card-username">@{{ user.username }}</span>
+                </div>
+              </div>
+            {% endfor %}
+          {% else %}
+            <div class="empty-list">
+              <p>No {{ list_type }} yet.</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

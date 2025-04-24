@@ -7,7 +7,7 @@ import google.oauth2.id_token
 from google.auth.transport import requests
 from google.cloud import firestore
 from datetime import datetime
-from typing import Optional
+from typing import Optional, List
 
 # Initialize FastAPI
 app = FastAPI()
@@ -38,10 +38,20 @@ async def get_user_data(user_id: str):
     user_data = user_ref.get()
     if user_data.exists:
         data_dict = user_data.to_dict()
-        # Add the user_id to the dict for easy access in templates
+        
         data_dict['user_id'] = user_id
         return data_dict
     return None
+
+async def get_users_data(user_ids: List[str]):
+    """Get data for multiple users from Firestore"""
+    users_data = []
+    for user_id in user_ids:
+        user_data = await get_user_data(user_id)
+        if user_data:
+            users_data.append(user_data)
+    # Sort by username for consistent display
+    return sorted(users_data, key=lambda x: x.get('username', ''))
 
 async def initialize_user_data(user_id: str, email: str):
     """Initialize user data in Firestore if user doesn't exist"""
@@ -49,14 +59,14 @@ async def initialize_user_data(user_id: str, email: str):
     user_data = user_ref.get()
     
     if not user_data.exists:
-        # Create new user with empty following/followers
+        # Create new user empty following/followers
         user_ref.set({
             "email": email,
-            "following": [],  # List of user IDs this user follows
-            "followers": [],  # List of user IDs following this user
+            "following": [],  
+            "followers": [],  
             "created_at": datetime.now(),
-            "username": email.split("@")[0],  # Default username from email
-            "profile_name": email.split("@")[0]  # For search functionality
+            "username": email.split("@")[0],  
+            "profile_name": email.split("@")[0]  
         })
 
 @app.get("/", response_class=HTMLResponse)
@@ -109,7 +119,7 @@ async def view_profile(request: Request, user_id: str):
     # Check if current user is viewing their own profile
     is_current_user = current_user and current_user['user_id'] == user_id
     
-    # Check if current user is following the profile user
+    # Check if currnt user is following the profile user
     is_following = False
     if current_user:
         current_user_data = await get_user_data(current_user['user_id'])
@@ -127,6 +137,56 @@ async def view_profile(request: Request, user_id: str):
         }
     )
 
+@app.get("/profile/{user_id}/following", response_class=HTMLResponse)
+async def view_following(request: Request, user_id: str):
+    """View users that this user is following"""
+    token = request.cookies.get("token")
+    current_user = validate_firebase_token(token)
+    profile_user = await get_user_data(user_id)
+    
+    if not profile_user:
+        return RedirectResponse(url="/")
+    
+    # Get data all users is being followed
+    following_list = profile_user.get('following', [])
+    following_users = await get_users_data(following_list)
+    
+    return templates.TemplateResponse(
+        "user_list.html",
+        {
+            "request": request,
+            "current_user": current_user,
+            "profile_user": profile_user,
+            "users": following_users,
+            "list_type": "following"
+        }
+    )
+
+@app.get("/profile/{user_id}/followers", response_class=HTMLResponse)
+async def view_followers(request: Request, user_id: str):
+    """View users who follow this user"""
+    token = request.cookies.get("token")
+    current_user = validate_firebase_token(token)
+    profile_user = await get_user_data(user_id)
+    
+    if not profile_user:
+        return RedirectResponse(url="/")
+    
+    # Get for all followers data
+    followers_list = profile_user.get('followers', [])
+    follower_users = await get_users_data(followers_list)
+    
+    return templates.TemplateResponse(
+        "user_list.html",
+        {
+            "request": request,
+            "current_user": current_user,
+            "profile_user": profile_user,
+            "users": follower_users,
+            "list_type": "followers"
+        }
+    )
+
 @app.post("/follow/{user_id}", response_class=JSONResponse)
 async def follow_user(request: Request, user_id: str):
     """Follow or unfollow a user"""
@@ -138,7 +198,7 @@ async def follow_user(request: Request, user_id: str):
     
     current_user_id = current_user['user_id']
     
-    # Get both users' data
+    # Got both users' data
     current_user_ref = db.collection("User").document(current_user_id)
     target_user_ref = db.collection("User").document(user_id)
     
@@ -150,7 +210,7 @@ async def follow_user(request: Request, user_id: str):
     
     current_user_dict = current_user_data.to_dict()
     
-    # Check if already following
+    # Checking if already following
     if user_id in current_user_dict.get('following', []):
         # Unfollow
         current_user_ref.update({
