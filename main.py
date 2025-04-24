@@ -1,0 +1,178 @@
+from fastapi import FastAPI, Request, Depends, Form
+from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+
+import google.oauth2.id_token
+from google.auth.transport import requests
+from google.cloud import firestore
+from datetime import datetime
+from typing import Optional
+
+# Initialize FastAPI
+app = FastAPI()
+
+# Firebase adapter
+firebase_request_adapter = requests.Request()
+
+# Initialize Firestore client
+db = firestore.Client()
+
+# Static files and templates
+app.mount("/static", StaticFiles(directory="static", html=True), name="static")
+templates = Jinja2Templates(directory="templates")
+
+def validate_firebase_token(id_token):
+    """Validate Firebase ID token and return user info if valid"""
+    if not id_token:
+        return None
+    try:
+        return google.oauth2.id_token.verify_firebase_token(
+            id_token, firebase_request_adapter)
+    except ValueError:
+        return None
+
+async def get_user_data(user_id: str):
+    """Get user data from Firestore"""
+    user_ref = db.collection("User").document(user_id)
+    user_data = user_ref.get()
+    if user_data.exists:
+        data_dict = user_data.to_dict()
+        # Add the user_id to the dict for easy access in templates
+        data_dict['user_id'] = user_id
+        return data_dict
+    return None
+
+async def initialize_user_data(user_id: str, email: str):
+    """Initialize user data in Firestore if user doesn't exist"""
+    user_ref = db.collection("User").document(user_id)
+    user_data = user_ref.get()
+    
+    if not user_data.exists:
+        # Create new user with empty following/followers
+        user_ref.set({
+            "email": email,
+            "following": [],  # List of user IDs this user follows
+            "followers": [],  # List of user IDs following this user
+            "created_at": datetime.now(),
+            "username": email.split("@")[0],  # Default username from email
+            "profile_name": email.split("@")[0]  # For search functionality
+        })
+
+@app.get("/", response_class=HTMLResponse)
+async def home(request: Request):
+    """Main route that shows home page with authentication status"""
+    token = request.cookies.get("token")
+    user = validate_firebase_token(token)
+    
+    if user:
+        await initialize_user_data(user['user_id'], user['email'])
+        user_data = await get_user_data(user['user_id'])
+        return templates.TemplateResponse(
+            "main.html",
+            {
+                "request": request,
+                "user_token": user,
+                "user_data": user_data
+            }
+        )
+    
+    return templates.TemplateResponse(
+        "main.html",
+        {
+            "request": request,
+            "user_token": None
+        }
+    )
+
+@app.get("/profile", response_class=RedirectResponse)
+async def redirect_to_own_profile(request: Request):
+    """Redirect to the user's own profile"""
+    token = request.cookies.get("token")
+    user = validate_firebase_token(token)
+    
+    if user:
+        return RedirectResponse(url=f"/profile/{user['user_id']}")
+    
+    return RedirectResponse(url="/")
+
+@app.get("/profile/{user_id}", response_class=HTMLResponse)
+async def view_profile(request: Request, user_id: str):
+    """View a user's profile"""
+    token = request.cookies.get("token")
+    current_user = validate_firebase_token(token)
+    profile_user = await get_user_data(user_id)
+    
+    if not profile_user:
+        return RedirectResponse(url="/")
+    
+    # Check if current user is viewing their own profile
+    is_current_user = current_user and current_user['user_id'] == user_id
+    
+    # Check if current user is following the profile user
+    is_following = False
+    if current_user:
+        current_user_data = await get_user_data(current_user['user_id'])
+        if current_user_data:
+            is_following = user_id in current_user_data.get('following', [])
+    
+    return templates.TemplateResponse(
+        "profile.html",
+        {
+            "request": request,
+            "current_user": current_user,
+            "profile_user": profile_user,
+            "is_current_user": is_current_user,
+            "is_following": is_following
+        }
+    )
+
+@app.post("/follow/{user_id}", response_class=JSONResponse)
+async def follow_user(request: Request, user_id: str):
+    """Follow or unfollow a user"""
+    token = request.cookies.get("token")
+    current_user = validate_firebase_token(token)
+    
+    if not current_user:
+        return JSONResponse({"status": "error", "message": "Not authenticated"})
+    
+    current_user_id = current_user['user_id']
+    
+    # Get both users' data
+    current_user_ref = db.collection("User").document(current_user_id)
+    target_user_ref = db.collection("User").document(user_id)
+    
+    current_user_data = current_user_ref.get()
+    target_user_data = target_user_ref.get()
+    
+    if not current_user_data.exists or not target_user_data.exists:
+        return JSONResponse({"status": "error", "message": "User not found"})
+    
+    current_user_dict = current_user_data.to_dict()
+    
+    # Check if already following
+    if user_id in current_user_dict.get('following', []):
+        # Unfollow
+        current_user_ref.update({
+            "following": firestore.ArrayRemove([user_id])
+        })
+        target_user_ref.update({
+            "followers": firestore.ArrayRemove([current_user_id])
+        })
+        return JSONResponse({"status": "success", "action": "unfollow"})
+    else:
+        # Follow
+        current_user_ref.update({
+            "following": firestore.ArrayUnion([user_id])
+        })
+        target_user_ref.update({
+            "followers": firestore.ArrayUnion([current_user_id])
+        })
+        return JSONResponse({"status": "success", "action": "follow"})
+
+@app.get("/logout", response_class=RedirectResponse)
+async def logout():
+    """Logout route that clears auth cookie"""
+    response = RedirectResponse(url="/")
+    response.delete_cookie("token")
+    return response

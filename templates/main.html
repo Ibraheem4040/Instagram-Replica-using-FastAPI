@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Instagram Replica</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='/styles.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script type="module" src="{{ url_for('static', path='/firebase-login.js') }}"></script>
+  </head>
+  <body>
+    <nav class="navbar">
+      <div class="navbar-brand">
+        <h1><i class="fab fa-instagram"></i> Instagram Replica</h1>
+      </div>
+      <div class="navbar-links">
+        <a href="/"><i class="fas fa-home"></i> Home</a>
+        {% if user_token %}
+        <a href="/profile/{{ user_token.user_id }}"><i class="fas fa-user"></i> Profile</a>
+        {% else %}
+        <a href="/profile"><i class="fas fa-user"></i> Profile</a>
+        {% endif %}
+      </div>
+      <div class="navbar-auth">
+        {% if user_token %}
+        <button id="sign-out" class="secondary-btn"><i class="fas fa-sign-out-alt"></i> Sign Out</button>
+        {% else %}
+        <button id="login-btn" class="primary-btn"><i class="fas fa-sign-in-alt"></i> Login</button>
+        {% endif %}
+      </div>
+    </nav>
+
+    <div class="auth-box" id="login-box" hidden="true">
+      <h1><i class="fab fa-instagram"></i> Welcome to Instagram</h1>
+      <form id="auth-form">
+        <div class="input-group">
+          <label for="email"><i class="fas fa-envelope"></i> Email:</label>
+          <input type="email" id="email" required>
+        </div>
+        <div class="input-group">
+          <label for="password"><i class="fas fa-lock"></i> Password:</label>
+          <input type="password" id="password" required>
+        </div>
+        <div class="button-group">
+          <button type="button" id="login" class="primary-btn"><i class="fas fa-sign-in-alt"></i> Login</button>
+          <button type="button" id="sign-up" class="secondary-btn"><i class="fas fa-user-plus"></i> Sign Up</button>
+        </div>
+      </form>
+    </div>
+
+    {% if user_token %}
+    <div class="content-container">
+      <div class="welcome-section">
+        <h2>Welcome, {{ user_token.email }}!</h2>
+        <p>Your account has been successfully initialized.</p>
+      </div>
+    </div>
+    {% endif %}
+  </body>
+</html>
