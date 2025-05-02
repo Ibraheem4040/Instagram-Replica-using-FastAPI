@@ -375,3 +375,11 @@ body {
 .empty-following p {
   margin-bottom: 15px;
 }
+
+/* Timeline posts vertical layout */
+.timeline-posts .posts-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 20px 0;
+}

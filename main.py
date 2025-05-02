@@ -379,48 +379,36 @@ async def get_user_posts_endpoint(request: Request, user_id: str):
     except Exception as e:
         return JSONResponse({"status": "error", "message": str(e)})
 
-async def get_timeline_posts(user_id: str, limit: int = 20):
+async def get_timeline_posts(user_id: str, limit: int = 50):
     """
-    Get posts from users that the current user follows
+    Get posts from users that the current user follows and the current user
     """
-    # Get user's following list
     user_data = await get_user_data(user_id)
     if not user_data:
         return []
-    
     following = user_data.get('following', [])
-    if not following:
-        return []
-    
-    # Get posts from all followed users
+    user_ids = following + [user_id]  # Include current user
     posts_ref = db.collection("Post")
     posts = []
-    
-    for followed_id in following:
-        followed_user = await get_user_data(followed_id)
-        if not followed_user:
+    for uid in user_ids:
+        user = await get_user_data(uid)
+        if not user:
             continue
-            
-        # Query posts for this followed user
-        query = posts_ref.where("Username", "==", followed_user['username'])\
+        query = posts_ref.where("Username", "==", user['username'])\
                         .order_by("Date", direction=firestore.Query.DESCENDING)\
                         .limit(limit)
-        
         docs = query.stream()
         for doc in docs:
             post_data = doc.to_dict()
             post_data["id"] = doc.id
-            post_data["author_username"] = followed_user['username']
-            post_data["author_profile_name"] = followed_user['profile_name']
-            # Convert all datetime fields to ISO strings
+            post_data["author_username"] = user['username']
+            post_data["author_profile_name"] = user['profile_name']
             for key, value in post_data.items():
                 if isinstance(value, datetime):
                     post_data[key] = value.isoformat()
             posts.append(post_data)
-    
-    # Sort all posts by date
     posts.sort(key=lambda x: x.get('Date', ''), reverse=True)
-    return posts[:limit]  # Return only the most recent posts up to the limit
+    return posts[:limit]
 
 async def get_all_users():
     users_ref = db.collection("User")
