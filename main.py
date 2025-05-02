@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Request, Depends, Form
+from fastapi import FastAPI, Request, Depends, Form, Query
 from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -468,3 +468,20 @@ async def get_timeline_posts_endpoint(request: Request):
         return JSONResponse(posts)
     except Exception as e:
         return JSONResponse({"status": "error", "message": str(e)})
+
+@app.get("/search", response_class=HTMLResponse)
+async def search_users(request: Request, q: str = Query(None)):
+    results = []
+    if q:
+        # Firestore does not support case-insensitive or contains queries, but we can do prefix match (case-sensitive)
+        users_ref = db.collection("User")
+        query_ref = users_ref.order_by("profile_name").start_at({"profile_name": q}).end_at({"profile_name": q + "\uf8ff"})
+        docs = query_ref.stream()
+        for doc in docs:
+            data = doc.to_dict()
+            data['user_id'] = doc.id
+            results.append(data)
+    return templates.TemplateResponse(
+        "search.html",
+        {"request": request, "results": results, "query": q}
+    )

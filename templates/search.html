@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Search Users</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='/styles.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  </head>
+  <body>
+    <nav class="navbar">
+      <div class="navbar-brand">
+        <h1><i class="fab fa-instagram"></i> Instagram Replica</h1>
+      </div>
+      <div class="navbar-links">
+        <a href="/"><i class="fas fa-home"></i> Home</a>
+        <a href="/search"><i class="fas fa-search"></i> Search</a>
+      </div>
+    </nav>
+    <div class="content-container">
+      <h2>Search by Profile Name</h2>
+      <form method="get" action="/search" class="search-form">
+        <input type="text" name="q" value="{{ query or '' }}" placeholder="Enter profile name..." required>
+        <button type="submit" class="primary-btn"><i class="fas fa-search"></i> Search</button>
+      </form>
+      {% if query is not none %}
+        <h3>Results for "{{ query }}"</h3>
+        {% if results %}
+          <ul class="search-results">
+            {% for user in results %}
+              <li>
+                <a href="/profile/{{ user.user_id }}">
+                  <i class="fas fa-user-circle"></i>
+                  {{ user.profile_name }} <span class="search-username">@{{ user.username }}</span>
+                </a>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p>No users found.</p>
+        {% endif %}
+      {% endif %}
+    </div>
+  </body>
+</html> 

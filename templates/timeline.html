@@ -15,6 +15,10 @@
         <a href="/"><i class="fas fa-home"></i> Home</a>
         <a href="/profile/{{ current_user.user_id }}"><i class="fas fa-user"></i> My Profile</a>
         <a href="/timeline" class="active"><i class="fas fa-stream"></i> Timeline</a>
+        <form method="get" action="/search" class="navbar-search-form">
+          <input type="text" name="q" placeholder="Search profiles..." required style="padding:4px 8px; margin-left:10px;">
+          <button type="submit" style="padding:4px 8px;"><i class="fas fa-search"></i></button>
+        </form>
       </div>
       <div class="navbar-auth">
         <button id="sign-out" class="secondary-btn"><i class="fas fa-sign-out-alt"></i> Sign Out</button>
