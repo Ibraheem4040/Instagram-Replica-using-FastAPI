@@ -15,6 +15,7 @@
         <a href="/"><i class="fas fa-home"></i> Home</a>
         {% if user_token %}
         <a href="/profile/{{ user_token.user_id }}"><i class="fas fa-user"></i> Profile</a>
+        <a href="/timeline"><i class="fas fa-stream"></i> Timeline</a>
         {% else %}
         <a href="/profile"><i class="fas fa-user"></i> Profile</a>
         {% endif %}

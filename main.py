@@ -142,12 +142,15 @@ async def view_profile(request: Request, user_id: str):
     # Check if current user is viewing their own profile
     is_current_user = current_user and current_user['user_id'] == user_id
     
-    # Check if currnt user is following the profile user
+    # Check if current user is following the profile user
     is_following = False
     if current_user:
         current_user_data = await get_user_data(current_user['user_id'])
         if current_user_data:
             is_following = user_id in current_user_data.get('following', [])
+    
+    # Get user's posts
+    posts = await get_user_posts(profile_user['username'])
     
     return templates.TemplateResponse(
         "profile.html",
@@ -156,7 +159,8 @@ async def view_profile(request: Request, user_id: str):
             "current_user": current_user,
             "profile_user": profile_user,
             "is_current_user": is_current_user,
-            "is_following": is_following
+            "is_following": is_following,
+            "posts": posts
         }
     )
     
@@ -260,30 +264,22 @@ async def view_followers(request: Request, user_id: str):
         }
     )
 
-@app.post("/follow/{user_id}", response_class=JSONResponse)
+@app.post("/follow/{user_id}")
 async def follow_user(request: Request, user_id: str):
-    """Follow or unfollow a user"""
     token = request.cookies.get("token")
     current_user = validate_firebase_token(token)
-    
     if not current_user:
-        return JSONResponse({"status": "error", "message": "Not authenticated"})
-    
+        return RedirectResponse(url=f"/profile/{user_id}?msg=not_authenticated", status_code=303)
+
     current_user_id = current_user['user_id']
-    
-    # Got both users' data
     current_user_ref = db.collection("User").document(current_user_id)
     target_user_ref = db.collection("User").document(user_id)
-    
     current_user_data = current_user_ref.get()
     target_user_data = target_user_ref.get()
-    
     if not current_user_data.exists or not target_user_data.exists:
-        return JSONResponse({"status": "error", "message": "User not found"})
-    
+        return RedirectResponse(url=f"/profile/{user_id}?msg=user_not_found", status_code=303)
+
     current_user_dict = current_user_data.to_dict()
-    
-    # Checking if already following
     if user_id in current_user_dict.get('following', []):
         # Unfollow
         current_user_ref.update({
@@ -292,7 +288,7 @@ async def follow_user(request: Request, user_id: str):
         target_user_ref.update({
             "followers": firestore.ArrayRemove([current_user_id])
         })
-        return JSONResponse({"status": "success", "action": "unfollow"})
+        return RedirectResponse(url=f"/profile/{user_id}?msg=unfollowed", status_code=303)
     else:
         # Follow
         current_user_ref.update({
@@ -301,7 +297,7 @@ async def follow_user(request: Request, user_id: str):
         target_user_ref.update({
             "followers": firestore.ArrayUnion([current_user_id])
         })
-        return JSONResponse({"status": "success", "action": "follow"})
+        return RedirectResponse(url=f"/profile/{user_id}?msg=followed", status_code=303)
 
 @app.get("/logout", response_class=RedirectResponse)
 async def logout():
@@ -310,27 +306,26 @@ async def logout():
     response.delete_cookie("token")
     return response
 
-@app.post("/create_post", response_class=JSONResponse)
+@app.post("/create_post")
 async def create_post_endpoint(request: Request, caption: str = Form(...), image: UploadFile = File(...)):
     """Create a new post with image upload"""
     token = request.cookies.get("token")
     user = validate_firebase_token(token)
-    
     if not user:
-        return JSONResponse({"status": "error", "message": "Not authenticated"})
+        return RedirectResponse(url="/profile", status_code=303)
     
     # Check for recent post (debounce)
     posts_ref = db.collection("Post")
     recent_time = datetime.now() - timedelta(seconds=5)
     recent_posts = list(posts_ref.where("user_id", "==", user['user_id'])
-                        .where("Date", ">", recent_time)
+                        .where("Date", ">", recent_time)  # Using exact field name with capital
                         .stream())
     if recent_posts:
-        return JSONResponse({"status": "error", "message": "You are posting too quickly. Please wait a few seconds."})
+        return RedirectResponse(url=f"/profile/{user['user_id']}?msg=error", status_code=303)
     
     # Validate file type
     if image.content_type not in ["image/jpeg", "image/png"]:
-        return JSONResponse({"status": "error", "message": "Only JPG and PNG images are allowed"})
+        return RedirectResponse(url=f"/profile/{user['user_id']}?msg=error", status_code=303)
     
     try:
         # Generate unique filename
@@ -350,7 +345,7 @@ async def create_post_endpoint(request: Request, caption: str = Form(...), image
         # Get user data
         user_data = await get_user_data(user['user_id'])
         if not user_data:
-            return JSONResponse({"status": "error", "message": "User not found"})
+            return RedirectResponse(url=f"/profile/{user['user_id']}?msg=error", status_code=303)
         
         # Create post in Firestore
         post_id = await create_post(
@@ -366,14 +361,10 @@ async def create_post_endpoint(request: Request, caption: str = Form(...), image
             "post_count": firestore.Increment(1)
         })
         
-        return JSONResponse({
-            "status": "success",
-            "message": "Post created successfully",
-            "post_id": post_id
-        })
+        return RedirectResponse(url=f"/profile/{user['user_id']}?msg=created", status_code=303)
         
     except Exception as e:
-        return JSONResponse({"status": "error", "message": str(e)})
+        return RedirectResponse(url=f"/profile/{user['user_id']}?msg=error", status_code=303)
 
 @app.get("/get_user_posts/{user_id}", response_class=JSONResponse)
 async def get_user_posts_endpoint(request: Request, user_id: str):
@@ -383,12 +374,97 @@ async def get_user_posts_endpoint(request: Request, user_id: str):
         if not user_data:
             return JSONResponse({"status": "error", "message": "User not found"})
         
-        posts = await get_user_posts(user_data['username'])
-        # Ensure all datetime fields are strings in the response
-        for post in posts:
-            for key, value in post.items():
+        posts = await get_user_posts(user_data['username'])  # Pass username instead of user_id
+        return JSONResponse(posts)
+    except Exception as e:
+        return JSONResponse({"status": "error", "message": str(e)})
+
+async def get_timeline_posts(user_id: str, limit: int = 20):
+    """
+    Get posts from users that the current user follows
+    """
+    # Get user's following list
+    user_data = await get_user_data(user_id)
+    if not user_data:
+        return []
+    
+    following = user_data.get('following', [])
+    if not following:
+        return []
+    
+    # Get posts from all followed users
+    posts_ref = db.collection("Post")
+    posts = []
+    
+    for followed_id in following:
+        followed_user = await get_user_data(followed_id)
+        if not followed_user:
+            continue
+            
+        # Query posts for this followed user
+        query = posts_ref.where("Username", "==", followed_user['username'])\
+                        .order_by("Date", direction=firestore.Query.DESCENDING)\
+                        .limit(limit)
+        
+        docs = query.stream()
+        for doc in docs:
+            post_data = doc.to_dict()
+            post_data["id"] = doc.id
+            post_data["author_username"] = followed_user['username']
+            post_data["author_profile_name"] = followed_user['profile_name']
+            # Convert all datetime fields to ISO strings
+            for key, value in post_data.items():
                 if isinstance(value, datetime):
-                    post[key] = value.isoformat()
+                    post_data[key] = value.isoformat()
+            posts.append(post_data)
+    
+    # Sort all posts by date
+    posts.sort(key=lambda x: x.get('Date', ''), reverse=True)
+    return posts[:limit]  # Return only the most recent posts up to the limit
+
+async def get_all_users():
+    users_ref = db.collection("User")
+    docs = users_ref.stream()
+    users = []
+    for doc in docs:
+        data = doc.to_dict()
+        data['user_id'] = doc.id
+        users.append(data)
+    # Sort by username for consistent display
+    return sorted(users, key=lambda x: x.get('username', ''))
+
+@app.get("/timeline", response_class=HTMLResponse)
+async def view_timeline(request: Request):
+    """View timeline of posts from followed users"""
+    token = request.cookies.get("token")
+    current_user = validate_firebase_token(token)
+    
+    if not current_user:
+        return RedirectResponse(url="/")
+    
+    # Get all users
+    all_users = await get_all_users()
+    
+    return templates.TemplateResponse(
+        "timeline.html",
+        {
+            "request": request,
+            "current_user": current_user,
+            "all_users": all_users
+        }
+    )
+
+@app.get("/get_timeline_posts", response_class=JSONResponse)
+async def get_timeline_posts_endpoint(request: Request):
+    """Get timeline posts for the current user"""
+    token = request.cookies.get("token")
+    current_user = validate_firebase_token(token)
+    
+    if not current_user:
+        return JSONResponse({"status": "error", "message": "Not authenticated"})
+    
+    try:
+        posts = await get_timeline_posts(current_user['user_id'])
         return JSONResponse(posts)
     except Exception as e:
         return JSONResponse({"status": "error", "message": str(e)})

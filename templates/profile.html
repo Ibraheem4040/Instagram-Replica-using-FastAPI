@@ -15,6 +15,7 @@
         <a href="/"><i class="fas fa-home"></i> Home</a>
         {% if current_user %}
         <a href="/profile/{{ current_user.user_id }}"><i class="fas fa-user"></i> My Profile</a>
+        <a href="/timeline"><i class="fas fa-stream"></i> Timeline</a>
         {% else %}
         <a href="/profile"><i class="fas fa-user"></i> Profile</a>
         {% endif %}
@@ -50,15 +51,15 @@
             </span>
           </div>
           {% if not is_current_user and current_user %}
-          <button id="follow-btn" 
-                  class="{% if is_following %}secondary-btn{% else %}primary-btn{% endif %}"
-                  data-user-id="{{ profile_user.user_id }}">
-            {% if is_following %}
-            <i class="fas fa-user-minus"></i> Unfollow
-            {% else %}
-            <i class="fas fa-user-plus"></i> Follow
-            {% endif %}
-          </button>
+          <form action="/follow/{{ profile_user.user_id }}" method="POST" style="display: inline;">
+            <button type="submit" class="{% if is_following %}secondary-btn{% else %}primary-btn{% endif %}">
+              {% if is_following %}
+              <i class="fas fa-user-minus"></i> Unfollow
+              {% else %}
+              <i class="fas fa-user-plus"></i> Follow
+              {% endif %}
+            </button>
+          </form>
           {% endif %}
         </div>
       </div>
@@ -66,7 +67,7 @@
       {% if is_current_user %}
       <div class="create-post-form">
         <h3>Create New Post</h3>
-        <form id="post-form" enctype="multipart/form-data">
+        <form action="/create_post" method="POST" enctype="multipart/form-data">
           <div class="input-group">
             <label for="caption">Caption:</label>
             <textarea id="caption" name="caption" required></textarea>
@@ -82,12 +83,40 @@
       
       <div class="profile-posts">
         <h3>Posts</h3>
-        <div class="posts-grid" id="posts-container">
-          <!-- Posts will be loaded here via JavaScript -->
+        <div class="posts-grid">
+          {% if posts %}
+            {% for post in posts %}
+              <div class="post-card">
+                <img src="{{ post.image_url }}" alt="Post image" class="post-image">
+                <div class="post-caption">
+                  <p>{{ post.caption }}</p>
+                </div>
+                <div class="post-meta">
+                  <span>{{ post.Date }}</span>
+                </div>
+              </div>
+            {% endfor %}
+          {% else %}
+            <div class="empty-posts">
+              <p>No posts yet</p>
+            </div>
+          {% endif %}
         </div>
       </div>
     </div>
 
-    <script type="module" src="{{ url_for('static', path='/profile.js') }}"></script>
+    {% if request.query_params.get('msg') == 'created' %}
+      <div class="success-message">Post Created</div>
+    {% elif request.query_params.get('msg') == 'error' %}
+      <div class="error-message">There was an error creating your post.</div>
+    {% elif request.query_params.get('msg') == 'followed' %}
+      <div class="success-message">You are now following this user.</div>
+    {% elif request.query_params.get('msg') == 'unfollowed' %}
+      <div class="success-message">You have unfollowed this user.</div>
+    {% elif request.query_params.get('msg') == 'not_authenticated' %}
+      <div class="error-message">You must be logged in to follow users.</div>
+    {% elif request.query_params.get('msg') == 'user_not_found' %}
+      <div class="error-message">User not found.</div>
+    {% endif %}
   </body>
 </html>
