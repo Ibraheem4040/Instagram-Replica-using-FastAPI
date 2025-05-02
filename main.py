@@ -2,12 +2,22 @@ from fastapi import FastAPI, Request, Depends, Form
 from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-
+from fastapi import UploadFile, File
+from google.cloud import storage
 import google.oauth2.id_token
 from google.auth.transport import requests
 from google.cloud import firestore
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Optional, List
+import os
+import uuid
+from local_constants import STORAGE_BUCKET
+from google.cloud.firestore_v1 import DocumentSnapshot
+
+
+# Note: This application requires a Firestore composite index on Post collection:
+# - Fields indexed: Username (ascending) and Date (descending)
+# This index must be created in the Firestore console to support timeline queries
 
 # Initialize FastAPI
 app = FastAPI()
@@ -18,9 +28,36 @@ firebase_request_adapter = requests.Request()
 # Initialize Firestore client
 db = firestore.Client()
 
+# Initialize Cloud Storage client
+storage_client = storage.Client()
+bucket = storage_client.bucket(STORAGE_BUCKET)
+
 # Static files and templates
 app.mount("/static", StaticFiles(directory="static", html=True), name="static")
 templates = Jinja2Templates(directory="templates")
+
+
+async def create_post(user_id: str, username: str, caption: str, image_url: str):
+    """
+    Create a new post in Firestore
+    This fulfills the Group 1 requirement for Post collection with Username and Date fields
+    """
+    # Create a new post document
+    post_ref = db.collection("Post").document()
+    
+    # Set the post data with required fields Username and Date for the composite index
+    post_ref.set({
+        "user_id": user_id,
+        "Username": username,  # Exact field name with capital as required
+        "caption": caption,
+        "image_url": image_url,
+        "Date": datetime.now(),  # Exact field name with capital as required
+        "created_at": datetime.now(),
+        "comments": []
+    })
+    
+    return post_ref.id    
+
 
 def validate_firebase_token(id_token):
     """Validate Firebase ID token and return user info if valid"""
@@ -53,21 +90,7 @@ async def get_users_data(user_ids: List[str]):
     # Sort by username for consistent display
     return sorted(users_data, key=lambda x: x.get('username', ''))
 
-async def initialize_user_data(user_id: str, email: str):
-    """Initialize user data in Firestore if user doesn't exist"""
-    user_ref = db.collection("User").document(user_id)
-    user_data = user_ref.get()
-    
-    if not user_data.exists:
-        # Create new user empty following/followers
-        user_ref.set({
-            "email": email,
-            "following": [],  
-            "followers": [],  
-            "created_at": datetime.now(),
-            "username": email.split("@")[0],  
-            "profile_name": email.split("@")[0]  
-        })
+
 
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
@@ -136,6 +159,56 @@ async def view_profile(request: Request, user_id: str):
             "is_following": is_following
         }
     )
+    
+
+async def initialize_user_data(user_id: str, email: str):
+    """
+    Initialize user data in Firestore if user doesn't exist
+    This fulfills Group 1 requirement for user initialization with following/followers
+    """
+    user_ref = db.collection("User").document(user_id)
+    user_data = user_ref.get()
+    
+    if not user_data.exists:
+        # Create new user with empty following/followers lists
+        username = email.split("@")[0]
+        user_ref.set({
+            "email": email,
+            "following": [],  # List of user IDs this user follows
+            "followers": [],  # List of user IDs following this user
+            "created_at": datetime.now(),
+            "username": username,  # Username for identification
+            "profile_name": username,  # Display name (searchable)
+            "post_count": 0  # Track number of posts for UI display
+        })
+        
+        return True  # Indicates user was newly created
+    return False  # User already exists
+
+
+async def get_user_posts(username: str, limit: int = 10):
+    """
+    Get posts for a specific user in reverse chronological order
+    Uses the required Username and Date fields from Group 1 requirements
+    """
+    posts_ref = db.collection("Post")
+    # Query using the required field names with capitals
+    query = posts_ref.where("Username", "==", username).order_by("Date", direction=firestore.Query.DESCENDING).limit(limit)
+    
+    posts = []
+    docs = query.stream()
+    
+    for doc in docs:
+        post_data = doc.to_dict()
+        post_data["id"] = doc.id
+        # Convert all datetime fields to ISO strings
+        for key, value in post_data.items():
+            if isinstance(value, datetime):
+                post_data[key] = value.isoformat()
+        posts.append(post_data)
+    
+    return posts
+
 
 @app.get("/profile/{user_id}/following", response_class=HTMLResponse)
 async def view_following(request: Request, user_id: str):
@@ -236,3 +309,86 @@ async def logout():
     response = RedirectResponse(url="/")
     response.delete_cookie("token")
     return response
+
+@app.post("/create_post", response_class=JSONResponse)
+async def create_post_endpoint(request: Request, caption: str = Form(...), image: UploadFile = File(...)):
+    """Create a new post with image upload"""
+    token = request.cookies.get("token")
+    user = validate_firebase_token(token)
+    
+    if not user:
+        return JSONResponse({"status": "error", "message": "Not authenticated"})
+    
+    # Check for recent post (debounce)
+    posts_ref = db.collection("Post")
+    recent_time = datetime.now() - timedelta(seconds=5)
+    recent_posts = list(posts_ref.where("user_id", "==", user['user_id'])
+                        .where("Date", ">", recent_time)
+                        .stream())
+    if recent_posts:
+        return JSONResponse({"status": "error", "message": "You are posting too quickly. Please wait a few seconds."})
+    
+    # Validate file type
+    if image.content_type not in ["image/jpeg", "image/png"]:
+        return JSONResponse({"status": "error", "message": "Only JPG and PNG images are allowed"})
+    
+    try:
+        # Generate unique filename
+        file_extension = os.path.splitext(image.filename)[1]
+        unique_filename = f"{uuid.uuid4()}{file_extension}"
+        
+        # Upload image to Cloud Storage
+        blob = bucket.blob(f"posts/{unique_filename}")
+        blob.upload_from_string(
+            await image.read(),
+            content_type=image.content_type
+        )
+        
+        # Make the blob publicly accessible
+        blob.make_public()
+        
+        # Get user data
+        user_data = await get_user_data(user['user_id'])
+        if not user_data:
+            return JSONResponse({"status": "error", "message": "User not found"})
+        
+        # Create post in Firestore
+        post_id = await create_post(
+            user_id=user['user_id'],
+            username=user_data['username'],
+            caption=caption,
+            image_url=blob.public_url
+        )
+        
+        # Update user's post count
+        user_ref = db.collection("User").document(user['user_id'])
+        user_ref.update({
+            "post_count": firestore.Increment(1)
+        })
+        
+        return JSONResponse({
+            "status": "success",
+            "message": "Post created successfully",
+            "post_id": post_id
+        })
+        
+    except Exception as e:
+        return JSONResponse({"status": "error", "message": str(e)})
+
+@app.get("/get_user_posts/{user_id}", response_class=JSONResponse)
+async def get_user_posts_endpoint(request: Request, user_id: str):
+    """Get posts for a specific user"""
+    try:
+        user_data = await get_user_data(user_id)
+        if not user_data:
+            return JSONResponse({"status": "error", "message": "User not found"})
+        
+        posts = await get_user_posts(user_data['username'])
+        # Ensure all datetime fields are strings in the response
+        for post in posts:
+            for key, value in post.items():
+                if isinstance(value, datetime):
+                    post[key] = value.isoformat()
+        return JSONResponse(posts)
+    except Exception as e:
+        return JSONResponse({"status": "error", "message": str(e)})

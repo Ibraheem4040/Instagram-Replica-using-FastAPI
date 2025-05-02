@@ -44,6 +44,10 @@
               <span class="stat-count">{{ profile_user.followers|length }}</span>
               <span class="stat-label">Followers</span>
             </a>
+            <span class="stat-item">
+              <span class="stat-count">{{ profile_user.post_count }}</span>
+              <span class="stat-label">Posts</span>
+            </span>
           </div>
           {% if not is_current_user and current_user %}
           <button id="follow-btn" 
@@ -59,11 +63,27 @@
         </div>
       </div>
       
+      {% if is_current_user %}
+      <div class="create-post-form">
+        <h3>Create New Post</h3>
+        <form id="post-form" enctype="multipart/form-data">
+          <div class="input-group">
+            <label for="caption">Caption:</label>
+            <textarea id="caption" name="caption" required></textarea>
+          </div>
+          <div class="input-group">
+            <label for="image">Image (JPG/PNG):</label>
+            <input type="file" id="image" name="image" accept="image/jpeg,image/png" required>
+          </div>
+          <button type="submit" class="primary-btn">Create Post</button>
+        </form>
+      </div>
+      {% endif %}
+      
       <div class="profile-posts">
         <h3>Posts</h3>
-        <div class="posts-grid">
-          <!-- Posts will be displayed here -->
-          <p>No posts yet</p>
+        <div class="posts-grid" id="posts-container">
+          <!-- Posts will be loaded here via JavaScript -->
         </div>
       </div>
     </div>

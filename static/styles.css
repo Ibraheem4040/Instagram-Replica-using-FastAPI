@@ -168,9 +168,10 @@ body {
 }
 
 .posts-grid {
-  text-align: center;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
   padding: 20px 0;
-  color: #8e8e8e;
 }
 
 /* User list page */
@@ -232,5 +233,64 @@ body {
 .empty-list {
   padding: 30px;
   text-align: center;
+  color: #8e8e8e;
+}
+
+/* Post creation form */
+.create-post-form {
+  margin: 20px 0;
+  padding: 20px;
+  background-color: white;
+  border: 1px solid #dbdbdb;
+  border-radius: 4px;
+}
+
+.create-post-form h3 {
+  margin-bottom: 15px;
+}
+
+.create-post-form textarea {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #dbdbdb;
+  border-radius: 4px;
+  resize: vertical;
+  min-height: 100px;
+}
+
+/* Posts display */
+.post-card {
+  background-color: white;
+  border: 1px solid #dbdbdb;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.post-image {
+  width: 100%;
+  height: 300px;
+  object-fit: cover;
+}
+
+.post-caption {
+  padding: 15px;
+}
+
+.post-caption p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.post-meta {
+  padding: 10px 15px;
+  border-top: 1px solid #dbdbdb;
+  font-size: 14px;
+  color: #8e8e8e;
+}
+
+.empty-posts {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 30px;
   color: #8e8e8e;
 }
