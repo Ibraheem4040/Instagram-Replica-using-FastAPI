@@ -13,6 +13,7 @@ import os
 import uuid
 from local_constants import STORAGE_BUCKET
 from google.cloud.firestore_v1 import DocumentSnapshot
+from fastapi import HTTPException
 
 
 # Note: This application requires a Firestore composite index on Post collection:
@@ -473,3 +474,28 @@ async def search_users(request: Request, q: str = Query(None)):
         "search.html",
         {"request": request, "results": results, "query": q}
     )
+
+@app.post("/add_comment/{post_id}")
+async def add_comment(request: Request, post_id: str, comment: str = Form(...)):
+    token = request.cookies.get("token")
+    user = validate_firebase_token(token)
+    if not user:
+        return RedirectResponse(url="/", status_code=303)
+    if len(comment) > 200:
+        return RedirectResponse(url=f"/timeline?msg=comment_too_long", status_code=303)
+    user_data = await get_user_data(user['user_id'])
+    if not user_data:
+        return RedirectResponse(url="/", status_code=303)
+    post_ref = db.collection("Post").document(post_id)
+    post_doc = post_ref.get()
+    if not post_doc.exists:
+        return RedirectResponse(url=f"/timeline?msg=post_not_found", status_code=303)
+    comment_data = {
+        "username": user_data['username'],
+        "text": comment,
+        "timestamp": datetime.now()
+    }
+    post_ref.update({
+        "comments": firestore.ArrayUnion([comment_data])
+    })
+    return RedirectResponse(url=f"/timeline?msg=comment_added", status_code=303)

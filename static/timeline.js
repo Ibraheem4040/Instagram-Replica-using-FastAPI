@@ -35,6 +35,18 @@ async function loadTimelinePosts() {
                 <div class="post-meta">
                     <span>${new Date(post.Date).toLocaleDateString()}</span>
                 </div>
+                <div class="post-comments">
+                    <h4>Comments</h4>
+                    <ul>
+                        ${(post.comments || []).slice().sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)).map(comment => `
+                            <li><strong>@${comment.username}:</strong> ${comment.text}</li>
+                        `).join('')}
+                    </ul>
+                    <form action="/add_comment/${post.id}" method="POST" class="comment-form">
+                        <input type="text" name="comment" maxlength="200" placeholder="Add a comment..." required style="width:70%;padding:4px;">
+                        <button type="submit" class="primary-btn" style="padding:4px 8px;">Comment</button>
+                    </form>
+                </div>
             </div>
         `).join('');
     } catch (error) {
