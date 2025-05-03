@@ -407,6 +407,11 @@ async def get_timeline_posts(user_id: str, limit: int = 50):
             for key, value in post_data.items():
                 if isinstance(value, datetime):
                     post_data[key] = value.isoformat()
+            # Convert comment timestamps to ISO strings
+            if "comments" in post_data and isinstance(post_data["comments"], list):
+                for comment in post_data["comments"]:
+                    if "timestamp" in comment and isinstance(comment["timestamp"], datetime):
+                        comment["timestamp"] = comment["timestamp"].isoformat()
             posts.append(post_data)
     posts.sort(key=lambda x: x.get('Date', ''), reverse=True)
     return posts[:limit]
@@ -433,30 +438,18 @@ async def view_timeline(request: Request):
     
     # Get all users
     all_users = await get_all_users()
+    # Get timeline posts for current user
+    timeline_posts = await get_timeline_posts(current_user['user_id'])
     
     return templates.TemplateResponse(
         "timeline.html",
         {
             "request": request,
             "current_user": current_user,
-            "all_users": all_users
+            "all_users": all_users,
+            "timeline_posts": timeline_posts
         }
     )
-
-@app.get("/get_timeline_posts", response_class=JSONResponse)
-async def get_timeline_posts_endpoint(request: Request):
-    """Get timeline posts for the current user"""
-    token = request.cookies.get("token")
-    current_user = validate_firebase_token(token)
-    
-    if not current_user:
-        return JSONResponse({"status": "error", "message": "Not authenticated"})
-    
-    try:
-        posts = await get_timeline_posts(current_user['user_id'])
-        return JSONResponse(posts)
-    except Exception as e:
-        return JSONResponse({"status": "error", "message": str(e)})
 
 @app.get("/search", response_class=HTMLResponse)
 async def search_users(request: Request, q: str = Query(None)):

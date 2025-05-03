@@ -25,21 +25,10 @@
       </div>
     </nav>
 
-    <div class="content-container">
+    <div class="content-container" style="background: none; box-shadow: none; max-width: 1400px;">
       <div class="timeline-layout">
-        <div class="timeline-posts">
-          <h2>Your Timeline</h2>
-          <div class="posts-grid" id="timeline-posts">
-            {% if timeline_posts is defined and timeline_posts|length == 0 %}
-              <div class="empty-posts">
-                <p>No posts to show. Follow some users to see their posts here!</p>
-              </div>
-            {% endif %}
-            <!-- Posts will be loaded here via JavaScript or backend -->
-          </div>
-        </div>
-        
-        <div class="timeline-sidebar">
+        <!-- Sidebar: All Users -->
+        <div class="timeline-sidebar" style="border-right: 2px solid #f0f0f0; min-width: 320px;">
           <div class="following-section">
             <h3>All Users</h3>
             <div class="following-list">
@@ -61,9 +50,76 @@
             </div>
           </div>
         </div>
+        <!-- Main: Timeline Posts -->
+        <div class="timeline-posts">
+          <h2>Your Timeline</h2>
+          <div class="posts-grid" id="timeline-posts">
+            {% if timeline_posts|length == 0 %}
+              <div class="empty-posts">
+                <p>No posts to show. Follow some users to see their posts here!</p>
+              </div>
+            {% else %}
+              {% for post in timeline_posts %}
+                <div class="post-card">
+                  <a href="/profile/{{ post.user_id }}" style="text-decoration:none; color:inherit;">
+                    <div class="post-meta" style="display:flex; align-items:center; gap:10px;">
+                      <i class="fas fa-user-circle" style="font-size:28px;"></i>
+                      <div>
+                        <span style="font-weight:bold;">{{ post.author_profile_name }}</span>
+                        <span style="color:#8e8e8e; font-size:13px;">@{{ post.author_username }}</span>
+                        <span style="margin-left:10px; color:#bbb; font-size:12px;">{{ post.Date[:19].replace('T', ' ') }}</span>
+                      </div>
+                    </div>
+                  </a>
+                  <img src="{{ post.image_url }}" alt="Post image" class="post-image" loading="lazy">
+                  <div class="post-caption">
+                    <p>{{ post.caption }}</p>
+                  </div>
+                  <div class="post-meta">
+                    <i class="far fa-comment"></i> {{ post.comments|length }} Comments
+                  </div>
+                  <!-- Comments Section -->
+                  <div class="comments-section">
+                    {% set comment_count = post.comments|length %}
+                    {% if post.comments %}
+                      <input type="checkbox" id="expand-comments-{{ post.id }}" class="expand-comments-checkbox">
+                      <div class="comments-list">
+                        {% for comment in post.comments[:5] %}
+                          <div class="comment" style="margin-bottom:8px;">
+                            <span style="font-weight:bold;">{{ comment.username }}</span>:
+                            <span>{{ comment.text }}</span>
+                            <span style="color:#bbb; font-size:11px; margin-left:8px;">{{ comment.timestamp[:19].replace('T', ' ') }}</span>
+                          </div>
+                        {% endfor %}
+                        {% if comment_count > 5 %}
+                          <div class="extra-comments">
+                            {% for comment in post.comments[5:] %}
+                              <div class="comment" style="margin-bottom:8px;">
+                                <span style="font-weight:bold;">{{ comment.username }}</span>:
+                                <span>{{ comment.text }}</span>
+                                <span style="color:#bbb; font-size:11px; margin-left:8px;">{{ comment.timestamp[:19].replace('T', ' ') }}</span>
+                              </div>
+                            {% endfor %}
+                          </div>
+                          <label for="expand-comments-{{ post.id }}" class="expand-comments-label">Show all comments ({{ comment_count }})</label>
+                          <label for="expand-comments-{{ post.id }}" class="collapse-comments-label">Show less</label>
+                        {% endif %}
+                      </div>
+                    {% else %}
+                      <div style="color:#bbb; font-size:13px;">No comments yet.</div>
+                    {% endif %}
+                  </div>
+                  <!-- Add Comment Form -->
+                  <form method="post" action="/add_comment/{{ post.id }}" style="margin-top:10px; display:flex; gap:8px;">
+                    <input type="text" name="comment" maxlength="200" placeholder="Add a comment..." required style="flex:1; padding:6px 10px; border-radius:4px; border:1px solid #dbdbdb;">
+                    <button type="submit" class="primary-btn" style="padding:6px 16px;">Post</button>
+                  </form>
+                </div>
+              {% endfor %}
+            {% endif %}
+          </div>
+        </div>
       </div>
     </div>
-
-    <script type="module" src="{{ url_for('static', path='/timeline.js') }}"></script>
   </body>
 </html> 
