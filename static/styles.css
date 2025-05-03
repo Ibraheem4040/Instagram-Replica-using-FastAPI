@@ -464,6 +464,12 @@ body {
 .comments-list .extra-comments {
   display: none;
 }
+.expand-comments-checkbox:checked ~ .extra-comments {
+  display: block;
+}
+.expand-comments-checkbox:not(:checked) ~ .expand-comments-label {
+  display: inline-block;
+}
 .expand-comments-label,
 .collapse-comments-label {
   display: none;
@@ -474,17 +480,20 @@ body {
   margin-bottom: 4px;
   user-select: none;
 }
-/* Show expand label if there are extra comments and not expanded */
-.expand-comments-checkbox:not(:checked) ~ .comments-list .expand-comments-label {
-  display: inline-block;
-}
-/* Show extra comments and collapse label when expanded */
-.expand-comments-checkbox:checked ~ .comments-list .extra-comments {
-  display: block;
-}
-.expand-comments-checkbox:checked ~ .comments-list .expand-comments-label {
+.expand-comments-checkbox:checked ~ .expand-comments-label {
   display: none;
 }
-.expand-comments-checkbox:checked ~ .comments-list .collapse-comments-label {
+.expand-comments-checkbox:checked ~ .collapse-comments-label {
   display: inline-block;
+}
+
+.profile-pic-img {
+  width: 100px;
+  height: 100px;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 2px solid #dbdbdb;
+  background: #fafafa;
+  display: block;
+  margin-bottom: 6px;
 }

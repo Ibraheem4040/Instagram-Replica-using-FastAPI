@@ -492,3 +492,24 @@ async def add_comment(request: Request, post_id: str, comment: str = Form(...)):
         "comments": firestore.ArrayUnion([comment_data])
     })
     return RedirectResponse(url=f"/timeline?msg=comment_added", status_code=303)
+
+@app.post("/upload_profile_pic")
+async def upload_profile_pic(request: Request, image: UploadFile = File(...)):
+    token = request.cookies.get("token")
+    user = validate_firebase_token(token)
+    if not user:
+        return RedirectResponse(url="/profile", status_code=303)
+    if image.content_type not in ["image/jpeg", "image/png"]:
+        return RedirectResponse(url=f"/profile/{user['user_id']}?msg=invalid_file", status_code=303)
+    try:
+        file_extension = os.path.splitext(image.filename)[1]
+        unique_filename = f"{user['user_id']}{file_extension}"
+        blob = bucket.blob(f"profile_pics/{unique_filename}")
+        blob.upload_from_string(await image.read(), content_type=image.content_type)
+        blob.make_public()
+        # Update user doc
+        user_ref = db.collection("User").document(user['user_id'])
+        user_ref.update({"profile_pic_url": blob.public_url})
+        return RedirectResponse(url=f"/profile/{user['user_id']}?msg=profile_pic_uploaded", status_code=303)
+    except Exception as e:
+        return RedirectResponse(url=f"/profile/{user['user_id']}?msg=profile_pic_error", status_code=303)

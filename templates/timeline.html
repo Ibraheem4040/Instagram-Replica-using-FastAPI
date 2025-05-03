@@ -82,7 +82,6 @@
                   <div class="comments-section">
                     {% set comment_count = post.comments|length %}
                     {% if post.comments %}
-                      <input type="checkbox" id="expand-comments-{{ post.id }}" class="expand-comments-checkbox">
                       <div class="comments-list">
                         {% for comment in post.comments[:5] %}
                           <div class="comment" style="margin-bottom:8px;">
@@ -92,6 +91,7 @@
                           </div>
                         {% endfor %}
                         {% if comment_count > 5 %}
+                          <input type="checkbox" id="expand-comments-{{ post.id }}" class="expand-comments-checkbox">
                           <div class="extra-comments">
                             {% for comment in post.comments[5:] %}
                               <div class="comment" style="margin-bottom:8px;">
