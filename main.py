@@ -51,13 +51,14 @@ async def create_post(user_id: str, username: str, caption: str, image_url: str)
         "user_id": user_id,
         "Username": username,  
         "caption": caption,
+        
         "image_url": image_url,
         "Date": datetime.now(),  
         "created_at": datetime.now(),
         "comments": []
     })
     
-    return post_ref.id    
+    return post_ref.id
 
 
 def validate_firebase_token(id_token):

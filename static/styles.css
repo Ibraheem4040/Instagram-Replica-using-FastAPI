@@ -17,7 +17,7 @@ body {
   justify-content: space-between;
   align-items: center;
   padding: 15px 20px;
-  background-color: rgb(97, 38, 38);
+  background-color: rgb(201, 240, 110);
   border-bottom: 1px solid #dbdbdb;
 }
 
@@ -47,11 +47,12 @@ body {
 
 .primary-btn {
   background-color: #0095f6;
-  color: white;
+  color: rgb(59, 54, 58);
+  padding: 8px 16px;
 }
 
 .secondary-btn {
-  background-color: #efefef;
+  background-color: #ac8c60;
   color: #262626;
 }
 
@@ -107,7 +108,7 @@ body {
   max-width: 600px;
   margin: 40px auto;
   padding: 20px;
-  background-color: white;
+  background-color: rgb(231, 168, 168);
   border: 1px solid #dbdbdb;
   border-radius: 4px;
 }
@@ -168,7 +169,6 @@ body {
 }
 
 .posts-grid {
-  display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   gap: 20px;
   padding: 20px 0;
@@ -195,7 +195,7 @@ body {
 }
 
 .user-cards {
-  border: 1px solid #dbdbdb;
+  border: 1px solid #acf0f0;
   border-radius: 4px;
 }
 
@@ -254,6 +254,7 @@ body {
   padding: 10px;
   border: 1px solid #dbdbdb;
   border-radius: 4px;
+  background-color: #e4e9ed;
   resize: vertical;
   min-height: 100px;
 }
@@ -316,7 +317,7 @@ body {
 
 .timeline-sidebar {
   width: 320px;
-  background-color: #fff;
+  background-color: #f5f6e0;
   border: 1px solid #dbdbdb;
   border-radius: 8px 0 0 8px;
   padding: 24px 18px 24px 24px;
@@ -528,7 +529,7 @@ input[type="file"], input[type="text"], textarea {
   margin-bottom: 10px;
   padding: 8px;
   border-radius: 4px;
-  border: 1px solid #dbdbdb;
+  border: 1px solid #bdb7b7;
   width: 100%;
   font-size: 15px;
 }
