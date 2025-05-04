@@ -19,10 +19,12 @@
         {% else %}
         <a href="/profile"><i class="fas fa-user"></i> Profile</a>
         {% endif %}
+        {% if user_token %}
         <form method="get" action="/search" class="navbar-search-form">
           <input type="text" name="q" placeholder="Search profiles..." required style="padding:4px 8px; margin-left:10px;">
           <button type="submit" style="padding:4px 8px;"><i class="fas fa-search"></i></button>
         </form>
+        {% endif %}
       </div>
       <div class="navbar-auth">
         {% if user_token %}
@@ -55,7 +57,7 @@
     <div class="content-container">
       <div class="welcome-section">
         <h2>Welcome, {{ user_token.email }}!</h2>
-        <p>Your account has been successfully initialized.</p>
+        <p>Your account has been successfully initialized. News feeds on the Timeline</p>
       </div>
     </div>
     {% endif %}

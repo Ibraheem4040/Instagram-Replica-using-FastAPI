@@ -28,7 +28,11 @@
             {% for user in results %}
               <li>
                 <a href="/profile/{{ user.user_id }}">
-                  <i class="fas fa-user-circle"></i>
+                  {% if user.profile_pic_url %}
+                    <img src="{{ user.profile_pic_url }}" alt="{{ user.profile_name }}'s profile picture" class="profile-pic-tiny">
+                  {% else %}
+                    <i class="fas fa-user-circle"></i>
+                  {% endif %}
                   {{ user.profile_name }} <span class="search-username">@{{ user.username }}</span>
                 </a>
               </li>

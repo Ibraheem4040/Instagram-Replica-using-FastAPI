@@ -35,7 +35,11 @@
               {% if all_users %}
                 {% for user in all_users %}
                   <a href="/profile/{{ user.user_id }}" class="following-user">
-                    <i class="fas fa-user-circle"></i>
+                    {% if user.profile_pic_url %}
+                      <img src="{{ user.profile_pic_url }}" alt="{{ user.profile_name }}'s profile picture" class="profile-pic-tiny">
+                    {% else %}
+                      <i class="fas fa-user-circle"></i>
+                    {% endif %}
                     <div class="following-user-info">
                       <span class="following-user-name">{{ user.profile_name }}</span>
                       <span class="following-user-username">@{{ user.username }}</span>
@@ -63,7 +67,11 @@
                 <div class="post-card">
                   <a href="/profile/{{ post.user_id }}" style="text-decoration:none; color:inherit;">
                     <div class="post-meta" style="display:flex; align-items:center; gap:10px;">
-                      <i class="fas fa-user-circle" style="font-size:28px;"></i>
+                      {% if post.author_profile_pic_url %}
+                        <img src="{{ post.author_profile_pic_url }}" alt="{{ post.author_profile_name }}'s profile picture" class="profile-pic-tiny">
+                      {% else %}
+                        <i class="fas fa-user-circle" style="font-size:28px;"></i>
+                      {% endif %}
                       <div>
                         <span style="font-weight:bold;">{{ post.author_profile_name }}</span>
                         <span style="color:#8e8e8e; font-size:13px;">@{{ post.author_username }}</span>

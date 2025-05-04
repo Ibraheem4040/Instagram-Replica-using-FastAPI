@@ -43,7 +43,11 @@
             {% for user in users %}
               <div class="user-card">
                 <div class="user-card-avatar">
-                  <i class="fas fa-user-circle fa-3x"></i>
+                  {% if user.profile_pic_url %}
+                    <img src="{{ user.profile_pic_url }}" alt="{{ user.profile_name }}'s profile picture" class="profile-pic-tiny">
+                  {% else %}
+                    <i class="fas fa-user-circle fa-3x"></i>
+                  {% endif %}
                 </div>
                 <div class="user-card-info">
                   <a href="/profile/{{ user.user_id }}" class="user-card-name">

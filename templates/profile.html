@@ -44,9 +44,19 @@
           </form>
           {% endif %}
         </div>
-        <div class="profile-info">
-          <h2>{{ profile_user.profile_name }}</h2>
-          <div class="profile-stats">
+        <div class="profile-info" style="margin-left: 30px; min-width: 250px;">
+          <div style="display:flex; align-items:center; gap:16px; margin-bottom:8px;">
+            <h2 style="font-size:2.2rem; font-weight:700; margin:0;">{{ profile_user.profile_name }}</h2>
+            {% if is_current_user %}
+              <button class="primary-btn" style="font-size:15px; padding:6px 18px; display:flex; align-items:center; gap:6px;" onclick="document.getElementById('editProfileModal').style.display='block'">
+                <i class="fas fa-edit"></i> Edit Profile
+              </button>
+            {% endif %}
+          </div>
+          {% if profile_user.bio %}
+            <div style="margin-bottom: 18px; color: #444; font-size: 1.15rem; line-height:1.5;">{{ profile_user.bio }}</div>
+          {% endif %}
+          <div class="profile-stats" style="margin-bottom: 10px;">
             <a href="/profile/{{ profile_user.user_id }}/following" class="stat-item">
               <span class="stat-count">{{ profile_user.following|length }}</span>
               <span class="stat-label">Following</span>
@@ -127,6 +137,23 @@
       <div class="error-message">You must be logged in to follow users.</div>
     {% elif request.query_params.get('msg') == 'user_not_found' %}
       <div class="error-message">User not found.</div>
+    {% endif %}
+
+    {% if is_current_user %}
+    <!-- Edit Profile Modal -->
+    <div id="editProfileModal" style="display:none; position:fixed; z-index:1000; left:0; top:0; width:100vw; height:100vh; background:rgba(0,0,0,0.35);">
+      <div style="background:white; max-width:400px; margin:60px auto; padding:30px 24px 18px 24px; border-radius:12px; box-shadow:0 8px 32px rgba(0,149,246,0.18); position:relative;">
+        <button onclick="document.getElementById('editProfileModal').style.display='none'" style="position:absolute; right:18px; top:12px; background:none; border:none; font-size:22px; color:#888; cursor:pointer;">&times;</button>
+        <h2 style="color:#0095f6; margin-bottom:18px;">Edit Profile</h2>
+        <form action="/edit_profile" method="POST" style="display:flex; flex-direction:column; gap:14px;">
+          <label for="profile_name" style="font-weight:bold;">Profile Name:</label>
+          <input type="text" id="profile_name" name="profile_name" value="{{ profile_user.profile_name }}" required style="border:1.5px solid #0095f6;">
+          <label for="bio" style="font-weight:bold;">Bio:</label>
+          <textarea id="bio" name="bio" rows="3" style="border:1.5px solid #0095f6;">{{ profile_user.bio or '' }}</textarea>
+          <button type="submit" class="primary-btn" style="margin-top:10px;">Save Changes</button>
+        </form>
+      </div>
+    </div>
     {% endif %}
   </body>
 </html>

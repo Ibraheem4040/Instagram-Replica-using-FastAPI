@@ -43,16 +43,16 @@ async def create_post(user_id: str, username: str, caption: str, image_url: str)
     Create a new post in Firestore
     This fulfills the Group 1 requirement for Post collection with Username and Date fields
     """
-    # Create a new post document
+    # Creatingnew post document
     post_ref = db.collection("Post").document()
     
-    # Set the post data with required fields Username and Date for the composite index
+    
     post_ref.set({
         "user_id": user_id,
-        "Username": username,  # Exact field name with capital as required
+        "Username": username,  
         "caption": caption,
         "image_url": image_url,
-        "Date": datetime.now(),  # Exact field name with capital as required
+        "Date": datetime.now(),  
         "created_at": datetime.now(),
         "comments": []
     })
@@ -88,7 +88,7 @@ async def get_users_data(user_ids: List[str]):
         user_data = await get_user_data(user_id)
         if user_data:
             users_data.append(user_data)
-    # Sort by username for consistent display
+    # Sort by username 
     return sorted(users_data, key=lambda x: x.get('username', ''))
 
 
@@ -140,10 +140,9 @@ async def view_profile(request: Request, user_id: str):
     if not profile_user:
         return RedirectResponse(url="/")
     
-    # Check if current user is viewing their own profile
+    
     is_current_user = current_user and current_user['user_id'] == user_id
     
-    # Check if current user is following the profile user
     is_following = False
     if current_user:
         current_user_data = await get_user_data(current_user['user_id'])
@@ -179,16 +178,16 @@ async def initialize_user_data(user_id: str, email: str):
         username = email.split("@")[0]
         user_ref.set({
             "email": email,
-            "following": [],  # List of user IDs this user follows
-            "followers": [],  # List of user IDs following this user
+            "following": [],  
+            "followers": [],  
             "created_at": datetime.now(),
-            "username": username,  # Username for identification
-            "profile_name": username,  # Display name (searchable)
-            "post_count": 0  # Track number of posts for UI display
+            "username": username,  
+            "profile_name": username,  
+            "post_count": 0  
         })
         
-        return True  # Indicates user was newly created
-    return False  # User already exists
+        return True  
+    return False  
 
 
 async def get_user_posts(username: str, limit: int = 10):
@@ -404,6 +403,7 @@ async def get_timeline_posts(user_id: str, limit: int = 50):
             post_data["id"] = doc.id
             post_data["author_username"] = user['username']
             post_data["author_profile_name"] = user['profile_name']
+            post_data["author_profile_pic_url"] = user.get('profile_pic_url')
             for key, value in post_data.items():
                 if isinstance(value, datetime):
                     post_data[key] = value.isoformat()
@@ -513,3 +513,19 @@ async def upload_profile_pic(request: Request, image: UploadFile = File(...)):
         return RedirectResponse(url=f"/profile/{user['user_id']}?msg=profile_pic_uploaded", status_code=303)
     except Exception as e:
         return RedirectResponse(url=f"/profile/{user['user_id']}?msg=profile_pic_error", status_code=303)
+
+@app.post("/edit_profile")
+async def edit_profile(request: Request, profile_name: str = Form(...), bio: str = Form("")):
+    token = request.cookies.get("token")
+    user = validate_firebase_token(token)
+    if not user:
+        return RedirectResponse(url="/profile", status_code=303)
+    try:
+        user_ref = db.collection("User").document(user['user_id'])
+        update_data = {"profile_name": profile_name}
+        if bio is not None:
+            update_data["bio"] = bio
+        user_ref.update(update_data)
+        return RedirectResponse(url=f"/profile/{user['user_id']}?msg=profile_updated", status_code=303)
+    except Exception as e:
+        return RedirectResponse(url=f"/profile/{user['user_id']}?msg=profile_update_error", status_code=303)
